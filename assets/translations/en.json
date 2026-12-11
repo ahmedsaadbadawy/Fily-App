@@ -1,0 +1,4 @@
+{
+  "app": { "name": "Fily" },
+  "auth": { "checkInternet": "Please check your internet connection and try again" }
+}
