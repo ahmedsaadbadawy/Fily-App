@@ -30,6 +30,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
 
   cupertino_icons: ^1.0.8
   flutter_screenutil: ^5.9.3
@@ -43,6 +45,13 @@ dependencies:
   dartz: ^0.10.1
   flutter_bloc: ^8.1.6
   connectivity_plus: ^6.1.1
+  freezed_annotation: 3.1.0
+  json_annotation: 4.12.0
+  crypto: 3.0.8
+  cryptography: 2.9.0
+  flutter_secure_storage: 11.2.0
+  path: ^1.9.0
+  path_provider: 2.1.6
 
 dev_dependencies:
   flutter_test:
@@ -54,6 +63,9 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+  build_runner: 2.17.2
+  freezed: 4.0.3
+  json_serializable: 6.15.2
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -70,6 +82,50 @@ flutter:
     - assets/images/
     - assets/images/icons/
     - assets/translations/
+
+  fonts:
+    - family: Cairo
+      fonts:
+        - asset: assets/fonts/Cairo-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Cairo-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Cairo-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Cairo-Bold.ttf
+          weight: 700
+    - family: RedHatText
+      fonts:
+        - asset: assets/fonts/RedHatText-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/RedHatText-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/RedHatText-Bold.ttf
+          weight: 700
+    - family: RadioCanadaBig
+      fonts:
+        - asset: assets/fonts/RadioCanadaBig-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/RadioCanadaBig-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/RadioCanadaBig-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/RadioCanadaBig-Bold.ttf
+          weight: 700
+    - family: JetBrainsMono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/JetBrainsMono-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/JetBrainsMono-SemiBold.ttf
+          weight: 600
+    - family: Caveat
+      fonts:
+        - asset: assets/fonts/Caveat-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Caveat-ExtraBold.ttf
+          weight: 800
 
   # To add assets to your application, add an assets section, like this:
   # assets:

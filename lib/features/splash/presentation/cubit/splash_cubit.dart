@@ -1,8 +1,10 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/utils/save_data.dart';
-
+/// Fily splash states (web `App.tsx`: `screen = 'splash'` → `'hub'`).
+///
+/// Login is retired in this port (guest identity, home path only) — the
+/// scaffold's `hasSavedSession` decision is no longer relevant.
 abstract class SplashState extends Equatable {
   const SplashState();
 
@@ -18,19 +20,36 @@ class SplashGoToHome extends SplashState {
   const SplashGoToHome();
 }
 
-class SplashGoToLogin extends SplashState {
-  const SplashGoToLogin();
+/// Fires when the 3.7 s Fily progress animation completes (web
+/// `window.setTimeout(..., 3800)` — the animation runs 3700 ms).
+class SplashDone extends SplashState {
+  const SplashDone();
 }
 
 class SplashCubit extends Cubit<SplashState> {
-  SplashCubit() : super(const SplashInitial());
+  SplashCubit({this._progress = const Duration(milliseconds: 3700)})
+      : super(const SplashInitial());
 
-  Future<void> start() async {
-    await Future.delayed(const Duration(seconds: 2));
-    if (hasSavedSession) {
-      emit(const SplashGoToHome());
-    } else {
-      emit(const SplashGoToLogin());
+  final Duration _progress;
+  var _skipped = false;
+
+  /// Starts the 3.7 s Fily progress animation timer.
+  void start() {
+    Future.delayed(_progress, () {
+      // The view navigates on its own completion timer; never emit after
+      // the cubit is closed (route replaced in the meantime).
+      if (isClosed) return;
+      if (!_skipped && state is SplashInitial) {
+        emit(const SplashDone());
+      }
+    });
+  }
+
+  /// "Skip" tap (web: the header Skip button calls `onComplete`).
+  void skip() {
+    _skipped = true;
+    if (state is SplashInitial) {
+      emit(const SplashDone());
     }
   }
 }
