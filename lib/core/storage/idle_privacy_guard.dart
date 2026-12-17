@@ -151,6 +151,9 @@ final class IdlePrivacyGuard {
 
   void dispose() {
     _stop();
+    // A disposed guard is not running: reflect that in [state]
+    // (mirrors [stop]'s deactivation, nothing is re-armed afterwards).
+    _isActive = false;
     _listeners.clear();
     _onWipe = null;
   }
