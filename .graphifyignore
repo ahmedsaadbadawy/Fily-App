@@ -1,0 +1,77 @@
+# Graphify ignore rules (gitignore syntax, applied after .gitignore).
+# Graphify also has built-in skips; this file is the explicit project policy.
+
+# Version control and local tooling
+.git/
+.idea/
+.vscode/
+.history/
+
+# Dependencies and vendored code
+node_modules/
+vendor/
+third_party/
+.pnp/
+.yarn/
+
+# Build output and caches
+build/
+dist/
+out/
+target/
+coverage/
+.next/
+.nuxt/
+.svelte-kit/
+storybook-static/
+.dart_tool/
+.gradle/
+android/.gradle/
+ios/Pods/
+ios/.symlinks/
+.cache/
+.parcel-cache/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.turbo/
+__pycache__/
+
+# Generated code (remove these if you want generated APIs in the graph)
+*.g.dart
+*.freezed.dart
+*.gr.dart
+*.mocks.dart
+*.min.js
+*.min.css
+*.map
+
+# Lock files
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+pubspec.lock
+Cargo.lock
+poetry.lock
+
+# Large archives, binaries, and media
+*.zip
+*.tar
+*.gz
+*.7z
+*.exe
+*.dll
+*.so
+*.dylib
+*.bin
+*.iso
+*.dmg
+*.mp4
+*.mov
+
+# Documents and images are intentionally NOT ignored by default.
+# Add patterns here if you want to keep them out of semantic runs, for example:
+# *.pdf
+# *.png
+# *.jpg
+# assets/
