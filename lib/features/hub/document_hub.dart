@@ -24,12 +24,14 @@ import '../../core/theme/fily_colors.dart';
 import '../../core/theme/fily_typography.dart';
 import '../../core/widgets/custom_toast.dart';
 import '../../generated/locale_keys.g.dart';
+import '../excel_editor/excel_editor_view.dart';
 import '../pdf_studio/pdf_studio.dart';
 import '../pdf_studio/pdf_tools_modal.dart';
+import '../ppt_viewer/ppt_viewer_view.dart';
 import '../splash/presentation/views/splash_view.dart';
+import '../word_editor/word_editor_view.dart';
 import 'create_document_modal.dart';
 import 'device_file_inspector.dart';
-import 'document_stub_screen.dart';
 import 'hub_cubit.dart';
 import 'pdf_safety_modal.dart';
 import 'signature_pad_modal.dart';
@@ -96,18 +98,16 @@ class _DocumentHubScaffoldState extends State<_DocumentHubScaffold> {
   void _openDoc(FilyDocument doc, {String? intent}) {
     final cubit = context.read<HubCubit>();
     cubit.openDocument(doc);
-    if (doc.format == DocFormat.pdf) {
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => PdfStudioScreen(doc: doc, initialIntent: intent),
-        ),
-      );
-      return;
-    }
+    final Widget screen = switch (doc.format) {
+      DocFormat.pdf =>
+        PdfStudioScreen(doc: doc, initialIntent: intent),
+      DocFormat.excel => ExcelEditorView(docId: doc.id),
+      DocFormat.word => WordEditorView(docId: doc.id),
+      DocFormat.ppt =>
+        PptViewerView(docId: doc.id, initialIntent: intent),
+    };
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => DocumentStubScreen(doc: doc, intent: intent),
-      ),
+      MaterialPageRoute<void>(builder: (_) => screen),
     );
   }
 
