@@ -1,6 +1,3 @@
-import 'dart:convert';
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 
 import '../../core/di/injection.dart';
@@ -14,6 +11,7 @@ import '../../core/security/url_sanitizer.dart';
 import '../../core/storage/workspace_store.dart';
 import '../../core/theme/fily_colors.dart';
 import '../../core/theme/fily_typography.dart';
+import '../../core/utils/data_url_cache.dart';
 import '../../core/widgets/custom_toast.dart';
 import '../hub/signature_pad_modal.dart';
 import 'page_manager.dart';
@@ -638,20 +636,36 @@ class _PdfStudioScreenState extends State<PdfStudioScreen> {
               },
             ),
 
-          // Page canvas
+          // Page canvas (pinch-to-zoom + momentum pan via InteractiveViewer)
           Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Center(
-                child: Transform.rotate(
-                  angle: _rotationQuarterTurns * 1.5707963,
-                  child: Transform.scale(
-                    scale: _zoom,
-                    alignment: Alignment.topCenter,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 680),
-                      child: GestureDetector(
-                        onPanStart: _inkMode
+            child: InteractiveViewer(
+              panEnabled: !_inkMode,
+              scaleEnabled: !_inkMode,
+              minScale: 0.75,
+              maxScale: 3.0,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Center(
+                  child: Transform.rotate(
+                    angle: _rotationQuarterTurns * 1.5707963,
+                    child: Transform.scale(
+                      scale: _zoom,
+                      alignment: Alignment.topCenter,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 680),
+                        child: GestureDetector(
+                          onHorizontalDragEnd: !_inkMode
+                              ? (details) {
+                                  final v = details.primaryVelocity ?? 0;
+                                  if (v < -350 &&
+                                      _pdf.currentPage < _pdf.totalPages) {
+                                    _goToPage(_pdf.currentPage + 1);
+                                  } else if (v > 350 && _pdf.currentPage > 1) {
+                                    _goToPage(_pdf.currentPage - 1);
+                                  }
+                                }
+                              : null,
+                          onPanStart: _inkMode
                             ? (d) {
                                 setState(() {
                                   _activeStroke = [d.localPosition];
@@ -881,10 +895,12 @@ class _PdfStudioScreenState extends State<PdfStudioScreen> {
                               ),
                               Positioned.fill(
                                 child: IgnorePointer(
-                                  child: CustomPaint(
-                                    painter: _InkOverlayPainter(
-                                      strokes: pageStrokes,
-                                      activePoints: _activeStroke,
+                                  child: RepaintBoundary(
+                                    child: CustomPaint(
+                                      painter: _InkOverlayPainter(
+                                        strokes: pageStrokes,
+                                        activePoints: _activeStroke,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -896,6 +912,7 @@ class _PdfStudioScreenState extends State<PdfStudioScreen> {
                     ),
                   ),
                 ),
+              ),
               ),
             ),
           ),
@@ -1146,20 +1163,9 @@ class _PlacedSignatureChip extends StatelessWidget {
 
   final PdfSignaturePlacement sig;
 
-  Uint8List? _decode(String? dataUrl) {
-    if (dataUrl == null) return null;
-    final idx = dataUrl.indexOf(',');
-    if (idx < 0) return null;
-    try {
-      return base64Decode(dataUrl.substring(idx + 1));
-    } catch (_) {
-      return null;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final bytes = _decode(sig.imageDataUrl);
+    final bytes = DataUrlCache.decode(sig.imageDataUrl);
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
@@ -1171,7 +1177,10 @@ class _PlacedSignatureChip extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (bytes != null)
-            SizedBox(height: 36, child: Image.memory(bytes))
+            SizedBox(
+              height: 36,
+              child: Image.memory(bytes, gaplessPlayback: true),
+            )
           else
             Text(
               sig.signerName,
@@ -1191,13 +1200,19 @@ class _PlacedSignatureChip extends StatelessWidget {
 }
 
 class _InkOverlayPainter extends CustomPainter {
-  const _InkOverlayPainter({
+  _InkOverlayPainter({
     required this.strokes,
     required this.activePoints,
-  });
+  })  : _strokeCount = strokes.length,
+        _totalStrokePoints =
+            strokes.fold<int>(0, (sum, s) => sum + s.points.length),
+        _activeCount = activePoints?.length ?? 0;
 
   final List<PdfStroke> strokes;
   final List<Offset>? activePoints;
+  final int _strokeCount;
+  final int _totalStrokePoints;
+  final int _activeCount;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1229,5 +1244,8 @@ class _InkOverlayPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _InkOverlayPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _InkOverlayPainter oldDelegate) =>
+      oldDelegate._strokeCount != _strokeCount ||
+      oldDelegate._totalStrokePoints != _totalStrokePoints ||
+      oldDelegate._activeCount != _activeCount;
 }

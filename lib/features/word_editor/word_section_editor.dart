@@ -9,6 +9,7 @@ import '../../core/doc/document_text.dart';
 import '../../core/models/word_models.dart';
 import '../../core/theme/fily_colors.dart';
 import '../../core/theme/fily_typography.dart';
+import '../../core/utils/data_url_cache.dart';
 import 'word_editor_cubit.dart';
 
 /// Paper-style multi-section editor with per-section move / duplicate /
@@ -538,16 +539,7 @@ class _ImageAttachmentTileState extends State<_ImageAttachmentTile> {
     super.dispose();
   }
 
-  Uint8List? _bytes() {
-    final url = widget.image.dataUrl;
-    final comma = url.indexOf(',');
-    if (comma < 0) return null;
-    try {
-      return base64Decode(url.substring(comma + 1));
-    } catch (_) {
-      return null;
-    }
-  }
+  Uint8List? _bytes() => DataUrlCache.decode(widget.image.dataUrl);
 
   @override
   Widget build(BuildContext context) {
@@ -588,6 +580,7 @@ class _ImageAttachmentTileState extends State<_ImageAttachmentTile> {
                         child: Image.memory(
                           bytes,
                           fit: BoxFit.contain,
+                          gaplessPlayback: true,
                           errorBuilder: (context, _, _) => Container(
                             height: 70,
                             alignment: Alignment.center,

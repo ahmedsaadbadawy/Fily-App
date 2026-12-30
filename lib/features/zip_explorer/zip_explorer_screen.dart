@@ -1,7 +1,6 @@
-import 'dart:typed_data';
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -79,8 +78,9 @@ class _ZipExplorerScreenState extends State<ZipExplorerScreen> {
       _manifest = null;
     });
     try {
-      final manifest = await Future<ZipArchiveManifest>.value(
-        inspectZipArchive(bytes, archiveName: name),
+      final manifest = await compute(
+        _inspectZipIsolate,
+        _ZipInspectArg(bytes: bytes, archiveName: name),
       );
       if (!mounted) return;
       setState(() {
@@ -901,3 +901,16 @@ class _NoPreview extends StatelessWidget {
     );
   }
 }
+
+class _ZipInspectArg {
+  const _ZipInspectArg({
+    required this.bytes,
+    required this.archiveName,
+  });
+
+  final Uint8List bytes;
+  final String archiveName;
+}
+
+ZipArchiveManifest _inspectZipIsolate(_ZipInspectArg arg) =>
+    inspectZipArchive(arg.bytes, archiveName: arg.archiveName);

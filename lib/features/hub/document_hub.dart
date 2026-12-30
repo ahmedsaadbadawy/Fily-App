@@ -22,6 +22,7 @@ import '../../core/storage/settings_store.dart';
 import '../../core/storage/workspace_store.dart';
 import '../../core/theme/fily_colors.dart';
 import '../../core/theme/fily_typography.dart';
+import '../../core/utils/data_url_cache.dart';
 import '../../core/widgets/custom_toast.dart';
 import '../../generated/locale_keys.g.dart';
 import '../convert_center/convert_center_screen.dart';
@@ -1971,22 +1972,11 @@ class _SignatureCard extends StatelessWidget {
   final SavedSignature signature;
   final VoidCallback onDelete;
 
-  Uint8List? _decodeDataUrl(String? url) {
-    if (url == null) return null;
-    final comma = url.indexOf(',');
-    if (comma < 0) return null;
-    try {
-      return base64Decode(url.substring(comma + 1));
-    } catch (_) {
-      return null;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final bytes = signature.style == SignatureStyle.drawn
-        ? _decodeDataUrl(signature.dataUrl)
+        ? DataUrlCache.decode(signature.dataUrl)
         : null;
 
     return Container(
@@ -2011,7 +2001,11 @@ class _SignatureCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: scheme.outlineVariant),
                     ),
-                    child: Image.memory(bytes, fit: BoxFit.contain),
+                    child: Image.memory(
+                      bytes,
+                      fit: BoxFit.contain,
+                      gaplessPlayback: true,
+                    ),
                   )
                 else
                   Text(

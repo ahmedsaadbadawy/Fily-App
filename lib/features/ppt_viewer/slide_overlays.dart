@@ -1,11 +1,10 @@
-import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
 import '../../core/models/ppt_models.dart';
 import '../../core/theme/fily_colors.dart';
+import '../../core/utils/data_url_cache.dart';
 import 'slide_theme.dart';
 
 /// Logical 16:9 canvas size used by slides, overlays and ink.
@@ -58,17 +57,6 @@ Color parseSlideColor(String? raw, {Color fallback = Colors.white}) {
     'red' => FilyColors.error,
     _ => fallback,
   };
-}
-
-Uint8List? _decodeDataUrl(String? url) {
-  if (url == null) return null;
-  final comma = url.indexOf(',');
-  if (comma < 0) return null;
-  try {
-    return base64Decode(url.substring(comma + 1));
-  } catch (_) {
-    return null;
-  }
 }
 
 /// Visual renderers for slide overlays (callout, badge, rect, circle, arrow,
@@ -218,7 +206,7 @@ abstract final class SlideOverlays {
   }
 
   static Widget _image(SlideOverlayElement overlay, Color accent) {
-    final bytes = _decodeDataUrl(overlay.imageDataUrl);
+    final bytes = DataUrlCache.decode(overlay.imageDataUrl);
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
       child: bytes == null
@@ -232,6 +220,7 @@ abstract final class SlideOverlays {
               fit: BoxFit.cover,
               width: double.infinity,
               height: double.infinity,
+              gaplessPlayback: true,
               errorBuilder: (_, _, _) => Container(
                 color: accent.withValues(alpha: 0.14),
                 alignment: Alignment.center,

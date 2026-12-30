@@ -476,13 +476,16 @@ class _ModeTabButton extends StatelessWidget {
 }
 
 class _SignatureCanvasPainter extends CustomPainter {
-  const _SignatureCanvasPainter({
+  _SignatureCanvasPainter({
     required this.strokes,
     required this.color,
-  });
+  })  : _strokeCount = strokes.length,
+        _totalPoints = strokes.fold<int>(0, (sum, s) => sum + s.length);
 
   final List<List<Offset>> strokes;
   final Color color;
+  final int _strokeCount;
+  final int _totalPoints;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -504,5 +507,8 @@ class _SignatureCanvasPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _SignatureCanvasPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _SignatureCanvasPainter oldDelegate) =>
+      oldDelegate.color != color ||
+      oldDelegate._strokeCount != _strokeCount ||
+      oldDelegate._totalPoints != _totalPoints;
 }
