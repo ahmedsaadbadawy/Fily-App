@@ -26,15 +26,22 @@ abstract final class WordIo {
 
   /// Exports [data] as bytes for the requested extension (`docx`/`txt`/`md`/
   /// `json`). Unknown extensions fall back to plain text.
-  static Uint8List exportBytes(WordData data, String ext) {
+  static Uint8List exportBytes(
+    WordData data,
+    String ext, {
+    DateTime? timestamp,
+  }) {
     switch (ext.toLowerCase()) {
       case 'docx':
-        return buildDocxBinary(DocxBuildInput(
-          title: data.title,
-          subtitle: data.subtitle.isEmpty ? null : data.subtitle,
-          footerText: data.footerText,
-          sections: data.sections,
-        ));
+        return buildDocxBinary(
+          DocxBuildInput(
+            title: data.title,
+            subtitle: data.subtitle.isEmpty ? null : data.subtitle,
+            footerText: data.footerText,
+            sections: data.sections,
+          ),
+          timestamp: timestamp,
+        );
       case 'json':
         return Uint8List.fromList(
           utf8.encode(const JsonEncoder.withIndent('  ').convert(data.toJson())),

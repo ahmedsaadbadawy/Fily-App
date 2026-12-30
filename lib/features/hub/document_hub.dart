@@ -24,14 +24,17 @@ import '../../core/theme/fily_colors.dart';
 import '../../core/theme/fily_typography.dart';
 import '../../core/widgets/custom_toast.dart';
 import '../../generated/locale_keys.g.dart';
+import '../convert_center/convert_center_screen.dart';
 import '../excel_editor/excel_editor_view.dart';
 import '../pdf_studio/pdf_studio.dart';
 import '../pdf_studio/pdf_tools_modal.dart';
 import '../ppt_viewer/ppt_viewer_view.dart';
 import '../splash/presentation/views/splash_view.dart';
 import '../word_editor/word_editor_view.dart';
+import '../zip_explorer/zip_explorer_screen.dart';
 import 'create_document_modal.dart';
 import 'device_file_inspector.dart';
+import 'export_center_modal.dart';
 import 'hub_cubit.dart';
 import 'pdf_safety_modal.dart';
 import 'signature_pad_modal.dart';
@@ -109,6 +112,34 @@ class _DocumentHubScaffoldState extends State<_DocumentHubScaffold> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => screen),
     );
+  }
+
+  void _openConvertCenter({ConvertTab tab = ConvertTab.document}) {
+    final cubit = context.read<HubCubit>();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => BlocProvider.value(
+          value: cubit,
+          child: ConvertCenterScreen(initialTab: tab),
+        ),
+      ),
+    );
+  }
+
+  void _openZipExplorer() {
+    final cubit = context.read<HubCubit>();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => BlocProvider.value(
+          value: cubit,
+          child: const ZipExplorerScreen(),
+        ),
+      ),
+    );
+  }
+
+  void _openExportCenter(FilyDocument doc) {
+    ExportCenterModal.show(context, doc: doc);
   }
 
   void _openPdfToolsModal() {
@@ -283,8 +314,8 @@ class _DocumentHubScaffoldState extends State<_DocumentHubScaffold> {
                         hubState: hubState,
                         searchController: _searchController,
                         onOpenDoc: _openDoc,
-                        onComingSoon: () =>
-                            _showNotice(LocaleKeys.toast_comingSoon.tr()),
+                        onConvert: () => _openConvertCenter(),
+                        onExport: _openExportCenter,
                       ),
                       _QuickEditTab(onOpenDoc: _openDoc),
                       _SignaturesTab(
@@ -295,8 +326,8 @@ class _DocumentHubScaffoldState extends State<_DocumentHubScaffold> {
                         onClearMemory: _confirmClearMemory,
                         onImportFily: _pickImportWorkspaceFile,
                         onOpenPdfTools: _openPdfToolsModal,
-                        onComingSoon: () =>
-                            _showNotice(LocaleKeys.toast_comingSoon.tr()),
+                        onOpenConvert: () => _openConvertCenter(),
+                        onOpenZip: _openZipExplorer,
                       ),
                     ],
                   ),
@@ -391,10 +422,9 @@ class _DocumentHubScaffoldState extends State<_DocumentHubScaffold> {
                           _openDoc(doc);
                         },
                         onPickImportFiles: _pickAndImportFiles,
-                        onOpenZipExtractor: () =>
-                            _showNotice(LocaleKeys.toast_comingSoon.tr()),
+                        onOpenZipExtractor: _openZipExplorer,
                         onOpenImagesToPdf: () =>
-                            _showNotice(LocaleKeys.toast_comingSoon.tr()),
+                            _openConvertCenter(tab: ConvertTab.images),
                       ),
                     ),
                   ),
@@ -585,7 +615,7 @@ class _DocumentHubScaffoldState extends State<_DocumentHubScaffold> {
             Icons.swap_horiz_rounded,
             color: FilyColors.accent,
           ),
-          onPressed: () => _showNotice(LocaleKeys.toast_comingSoon.tr()),
+          onPressed: () => _openConvertCenter(),
         ),
         IconButton(
           tooltip: LocaleKeys.hub_accountTitle.tr(),
@@ -673,13 +703,15 @@ class _DocumentsTab extends StatelessWidget {
     required this.hubState,
     required this.searchController,
     required this.onOpenDoc,
-    required this.onComingSoon,
+    required this.onConvert,
+    required this.onExport,
   });
 
   final HubState hubState;
   final TextEditingController searchController;
   final void Function(FilyDocument doc, {String? intent}) onOpenDoc;
-  final VoidCallback onComingSoon;
+  final VoidCallback onConvert;
+  final ValueChanged<FilyDocument> onExport;
 
   @override
   Widget build(BuildContext context) {
@@ -955,7 +987,8 @@ class _DocumentsTab extends StatelessWidget {
               onRename: () => cubit.startRename(doc),
               onDuplicate: () => cubit.duplicate(doc.id),
               onDelete: () => cubit.deleteDocument(doc.id),
-              onComingSoon: onComingSoon,
+              onConvert: onConvert,
+              onExport: () => onExport(doc),
             ),
             const SizedBox(height: 10),
           ],
@@ -1322,7 +1355,8 @@ class _DocumentCard extends StatelessWidget {
     required this.onRename,
     required this.onDuplicate,
     required this.onDelete,
-    required this.onComingSoon,
+    required this.onConvert,
+    required this.onExport,
   });
 
   final FilyDocument doc;
@@ -1332,7 +1366,8 @@ class _DocumentCard extends StatelessWidget {
   final VoidCallback onRename;
   final VoidCallback onDuplicate;
   final VoidCallback onDelete;
-  final VoidCallback onComingSoon;
+  final VoidCallback onConvert;
+  final VoidCallback onExport;
 
   IconData get _icon => switch (doc.format) {
         DocFormat.pdf => Icons.picture_as_pdf_outlined,
@@ -1446,8 +1481,9 @@ class _DocumentCard extends StatelessWidget {
                     case 'duplicate':
                       onDuplicate();
                     case 'convert':
+                      onConvert();
                     case 'export':
-                      onComingSoon();
+                      onExport();
                     case 'delete':
                       onDelete();
                   }
@@ -1547,7 +1583,7 @@ class _DocumentCard extends StatelessWidget {
         addChip(Icons.comment_outlined, LocaleKeys.hub_addComment.tr(),
             () => onOpen(intent: 'comment'));
         addChip(Icons.download_outlined, LocaleKeys.hub_export.tr(),
-            onComingSoon);
+            onExport);
       case DocFormat.excel:
         addChip(Icons.calculate_outlined, LocaleKeys.hub_formulas.tr(),
             () => onOpen(intent: 'formulas'));
@@ -2020,13 +2056,15 @@ class _ToolsTab extends StatelessWidget {
     required this.onClearMemory,
     required this.onImportFily,
     required this.onOpenPdfTools,
-    required this.onComingSoon,
+    required this.onOpenConvert,
+    required this.onOpenZip,
   });
 
   final VoidCallback onClearMemory;
   final VoidCallback onImportFily;
   final VoidCallback onOpenPdfTools;
-  final VoidCallback onComingSoon;
+  final VoidCallback onOpenConvert;
+  final VoidCallback onOpenZip;
 
   @override
   Widget build(BuildContext context) {
@@ -2096,14 +2134,14 @@ class _ToolsTab extends StatelessWidget {
               iconColor: FilyColors.warning,
               title: LocaleKeys.tools_zip.tr(),
               desc: LocaleKeys.tools_zipDesc.tr(),
-              onTap: onComingSoon,
+              onTap: onOpenZip,
             ),
             _ToolCard(
               icon: Icons.swap_horiz_rounded,
               iconColor: FilyColors.accent,
               title: LocaleKeys.tools_convert.tr(),
               desc: LocaleKeys.tools_convertDesc.tr(),
-              onTap: onComingSoon,
+              onTap: onOpenConvert,
             ),
             _ToolCard(
               icon: Icons.layers_outlined,

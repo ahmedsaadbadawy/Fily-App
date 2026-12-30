@@ -44,12 +44,12 @@ Uint8List utf8Bytes(String str) => Uint8List.fromList(utf8.encode(str));
 
 /// Pure deterministic store-mode ZIP builder (PKZIP 2.0, compression method 0).
 /// Produces standard `.zip`/`.docx`/`.pptx`/`.xlsx` containers.
-Uint8List buildZipArchive(List<ZipEntryInput> entries) {
+Uint8List buildZipArchive(List<ZipEntryInput> entries, {DateTime? timestamp}) {
   final localParts = <Uint8List>[];
   final centralParts = <Uint8List>[];
   var offset = 0;
 
-  final now = DateTime.now();
+  final now = timestamp ?? DateTime.now();
   final dosTime = ((now.hour & 0x1f) << 11) |
       ((now.minute & 0x3f) << 5) |
       (((now.second >> 1) & 0x1f));
@@ -210,7 +210,7 @@ class DocxBuildInput {
   final List<WordSection> sections;
 }
 
-Uint8List buildDocxBinary(DocxBuildInput input) {
+Uint8List buildDocxBinary(DocxBuildInput input, {DateTime? timestamp}) {
   final bodyParagraphs = <String>[];
 
   if (input.title.trim().isNotEmpty) {
@@ -341,7 +341,7 @@ Uint8List buildDocxBinary(DocxBuildInput input) {
         data: utf8Bytes(docRelsXml)),
     ZipEntryInput(name: 'word/styles.xml', data: utf8Bytes(stylesXml)),
     ZipEntryInput(name: 'word/document.xml', data: utf8Bytes(documentXml)),
-  ]);
+  ], timestamp: timestamp);
 }
 
 /* ------------------------------ DOCX reader ------------------------------ */
@@ -503,7 +503,7 @@ String _pptParagraphXml(
       '<a:t>${escapeXml(text)}</a:t></a:r></a:p>';
 }
 
-Uint8List buildPptxBinary(PptxBuildInput input) {
+Uint8List buildPptxBinary(PptxBuildInput input, {DateTime? timestamp}) {
   final slides = input.slides;
   final entries = <ZipEntryInput>[];
 
@@ -744,5 +744,5 @@ Uint8List buildPptxBinary(PptxBuildInput input) {
         name: 'ppt/theme/theme1.xml', data: utf8Bytes(themeXml)),
   ]);
 
-  return buildZipArchive(entries);
+  return buildZipArchive(entries, timestamp: timestamp);
 }

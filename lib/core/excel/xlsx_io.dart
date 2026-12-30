@@ -41,7 +41,7 @@ class XlsxIo {
 
   /* --------------------------- Export --------------------------- */
 
-  static Uint8List export(ExcelData data) {
+  static Uint8List export(ExcelData data, {DateTime? timestamp}) {
     final sheets = normalizeExcelSheets(data);
     final entries = <ZipEntryInput>[];
     final contentTypes = StringBuffer();
@@ -110,7 +110,7 @@ $contentTypes</Types>''';
       ZipEntryInput(name: 'xl/styles.xml', data: utf8Bytes(stylesXml)),
     ]);
 
-    return buildZipArchive(entries);
+    return buildZipArchive(entries, timestamp: timestamp);
   }
 
   static String _buildSheetXml(ExcelSheet sheet) {
